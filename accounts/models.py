@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import RegexValidator
+from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
+
+from .validators import validate_photo_size
 
 
 class User(AbstractUser):
@@ -15,7 +17,15 @@ class User(AbstractUser):
         blank=True,
         validators=[RegexValidator(r'^\+?\d{7,15}$', 'Enter a valid contact number (7-15 digits).')],
     )
-    profile_photo = models.ImageField(upload_to='profile_photos/', blank=True, null=True)
+    profile_photo = models.ImageField(
+        upload_to='profile_photos/',
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(['jpg', 'jpeg', 'png', 'webp']),
+            validate_photo_size,
+        ],
+    )
 
     def save(self, *args, **kwargs):
         # Superusers made with createsuperuser are always Admins
