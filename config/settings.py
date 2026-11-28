@@ -78,6 +78,40 @@ STATIC_URL = 'static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# --- Profile photo storage (ISS-01): Supabase Storage through its S3-compatible API ---
+SUPABASE_PROJECT_REF = os.getenv('SUPABASE_PROJECT_REF', '')
+SUPABASE_S3_ACCESS_KEY = os.getenv('SUPABASE_S3_ACCESS_KEY', '')
+SUPABASE_S3_SECRET_KEY = os.getenv('SUPABASE_S3_SECRET_KEY', '')
+SUPABASE_S3_REGION = os.getenv('SUPABASE_S3_REGION', 'ap-northeast-1')
+SUPABASE_BUCKET = os.getenv('SUPABASE_BUCKET', 'profile-photos')
+
+if SUPABASE_PROJECT_REF and SUPABASE_S3_ACCESS_KEY and SUPABASE_S3_SECRET_KEY:
+    # Avoids checksum headers that some S3-compatible services do not accept
+    os.environ.setdefault('AWS_REQUEST_CHECKSUM_CALCULATION', 'when_required')
+    os.environ.setdefault('AWS_RESPONSE_CHECKSUM_VALIDATION', 'when_required')
+
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'access_key': SUPABASE_S3_ACCESS_KEY,
+                'secret_key': SUPABASE_S3_SECRET_KEY,
+                'bucket_name': SUPABASE_BUCKET,
+                'endpoint_url': f'https://{SUPABASE_PROJECT_REF}.storage.supabase.co/storage/v1/s3',
+                'region_name': SUPABASE_S3_REGION,
+                'addressing_style': 'path',
+                'signature_version': 's3v4',
+                'custom_domain': f'{SUPABASE_PROJECT_REF}.supabase.co/storage/v1/object/public/{SUPABASE_BUCKET}',
+                'querystring_auth': False,
+                'default_acl': None,
+                'file_overwrite': False,
+            },
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'accounts.User'
