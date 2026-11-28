@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from .models import User
+from .validators import validate_school_email
 
 
 class BootstrapFormMixin:
@@ -23,6 +24,7 @@ class RegisterForm(BootstrapFormMixin, UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data['email'].lower()
+        validate_school_email(email)
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError('This email is already registered.')
         return email
@@ -42,6 +44,9 @@ class ProfileForm(BootstrapFormMixin, forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data['email'].lower()
+        # Only check the school domain when the email is being changed
+        if email != (self.instance.email or '').lower():
+            validate_school_email(email)
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError('This email is already used by another account.')
         return email
