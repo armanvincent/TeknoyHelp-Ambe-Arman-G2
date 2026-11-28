@@ -23,6 +23,7 @@ class ErrandRequest(models.Model):
         ACCEPTED = 'accepted', 'In progress'
         COMPLETED = 'completed', 'Awaiting confirmation'
         CONFIRMED = 'confirmed', 'Reward confirmed'
+        CANCELLED = 'cancelled', 'Cancelled'
 
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posted_errands'
@@ -46,6 +47,7 @@ class ErrandRequest(models.Model):
     accepted_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -63,4 +65,5 @@ class ErrandRequest(models.Model):
             'accepted': 'primary',
             'completed': 'info',
             'confirmed': 'dark',
+            'cancelled': 'secondary',
         }[self.status]
