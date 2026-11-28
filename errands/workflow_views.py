@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -17,7 +18,8 @@ Status = ErrandRequest.Status
 def _change_status(request, pk, required_status, role_field, new_values, success_msg, error_msg):
     """Change the status only if the errand is in the right state and belongs to this user."""
     filters = {'pk': pk, 'status': required_status, role_field: request.user}
-    updated = ErrandRequest.objects.filter(**filters).update(**new_values)
+    with transaction.atomic():
+        updated = ErrandRequest.objects.filter(**filters).update(**new_values)
     if updated:
         messages.success(request, success_msg)
     else:
@@ -35,9 +37,10 @@ def errand_accept(request, pk):
         messages.error(request, 'This errand has already passed its deadline.')
     else:
         # The filter on status=OPEN stops two people from accepting the same errand
-        updated = ErrandRequest.objects.filter(pk=pk, status=Status.OPEN).update(
-            status=Status.ACCEPTED, taker=request.user, accepted_at=timezone.now()
-        )
+        with transaction.atomic():
+            updated = ErrandRequest.objects.filter(pk=pk, status=Status.OPEN).update(
+                status=Status.ACCEPTED, taker=request.user, accepted_at=timezone.now()
+            )
         if updated:
             messages.success(request, 'You accepted this errand. Contact the owner and get it done!')
         else:
@@ -76,6 +79,24 @@ def errand_confirm(request, pk):
         'Reward confirmed. This errand is now closed.',
         'You cannot confirm this errand.',
     )
+
+
+@role_required(MEMBER)
+def errand_cancel(request, pk):
+    # 404 for anyone who is not the owner
+    errand = get_object_or_404(ErrandRequest, pk=pk, owner=request.user)
+    if errand.status != Status.ACCEPTED:
+        messages.error(request, 'Only an errand that is in progress can be cancelled.')
+        return redirect('errand_detail', pk=pk)
+
+    if request.method == 'POST':
+        return _change_status(
+            request, pk, Status.ACCEPTED, 'owner',
+            {'status': Status.CANCELLED, 'cancelled_at': timezone.now()},
+            'Errand cancelled. The task taker has been released from it.',
+            'This errand can no longer be cancelled.',
+        )
+    return render(request, 'errands/errand_confirm_cancel.html', {'errand': errand})
 
 
 @role_required(MEMBER)

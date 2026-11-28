@@ -14,5 +14,6 @@ urlpatterns = [
     path('<int:pk>/withdraw/', workflow_views.errand_withdraw, name='errand_withdraw'),
     path('<int:pk>/complete/', workflow_views.errand_complete, name='errand_complete'),
     path('<int:pk>/confirm/', workflow_views.errand_confirm, name='errand_confirm'),
+    path('<int:pk>/cancel/', workflow_views.errand_cancel, name='errand_cancel'),
     path('<int:pk>/admin-delete/', workflow_views.admin_errand_delete, name='admin_errand_delete'),
 ]
