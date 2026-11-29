@@ -1,3 +1,11 @@
+{% if errand.is_overdue %}
+  {% if is_owner %}
+    <div class="alert alert-danger mb-0">This errand is past its deadline and is still not completed. You can cancel it below.</div>
+  {% elif is_taker %}
+    <div class="alert alert-danger mb-0">This errand is past its deadline. Complete it now or withdraw.</div>
+  {% endif %}
+{% endif %}
+
 {% if can_accept %}
   <form method="post" action="{% url 'errand_accept' errand.pk %}">
     {% csrf_token %}
@@ -16,6 +24,10 @@
   </form>
 {% endif %}
 
+{% if is_owner and errand.status == 'accepted' %}
+  <a href="{% url 'errand_cancel' errand.pk %}" class="btn btn-outline-danger">Cancel errand</a>
+{% endif %}
+
 {% if is_taker and errand.status == 'completed' %}
   <div class="alert alert-info mb-0">Waiting for the owner to confirm your reward.</div>
 {% endif %}
@@ -29,6 +41,12 @@
 
 {% if errand.status == 'confirmed' %}
   <div class="alert alert-dark mb-0">This errand is finished.</div>
+{% endif %}
+
+{% if errand.status == 'cancelled' %}
+  <div class="alert alert-secondary mb-0">
+    This errand was cancelled by the owner{% if errand.cancelled_at %} on {{ errand.cancelled_at|date:"M d, Y h:i A" }}{% endif %}.
+  </div>
 {% endif %}
 
 {% if is_admin %}
