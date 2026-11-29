@@ -18,6 +18,10 @@ class ErrandForm(BootstrapFormMixin, forms.ModelForm):
         widgets = {'description': forms.Textarea(attrs={'rows': 4})}
         labels = {'reward': 'Reward (PHP)'}
 
+    def __init__(self, *args, owner=None, **kwargs):
+        self.owner = owner
+        super().__init__(*args, **kwargs)
+
     def clean_title(self):
         title = self.cleaned_data['title'].strip()
         if len(title) < 5:
@@ -36,6 +40,19 @@ class ErrandForm(BootstrapFormMixin, forms.ModelForm):
             raise forms.ValidationError('The deadline must be in the future.')
         return deadline
 
+    def clean(self):
+        cleaned = super().clean()
+        title = cleaned.get('title')
+        if title and self.owner:
+            duplicates = ErrandRequest.objects.filter(
+                owner=self.owner, status=ErrandRequest.Status.OPEN, title__iexact=title
+            )
+            if self.instance.pk:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                self.add_error('title', 'You already have an open errand with this title.')
+        return cleaned
+
 
 class ErrandFilterForm(BootstrapFormMixin, forms.Form):
     SORT_CHOICES = [
@@ -47,6 +64,7 @@ class ErrandFilterForm(BootstrapFormMixin, forms.Form):
 
     q = forms.CharField(
         required=False,
+        max_length=100,
         widget=forms.TextInput(attrs={'placeholder': 'Search title, details or location'}),
     )
     category = forms.ModelChoiceField(

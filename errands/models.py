@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 
 class Category(models.Model):
@@ -25,11 +26,12 @@ class ErrandRequest(models.Model):
         CONFIRMED = 'confirmed', 'Reward confirmed'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    # PROTECT: errand records (and their rewards) must not disappear silently if a user is deleted
     owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posted_errands'
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='posted_errands'
     )
     taker = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         null=True, blank=True, related_name='accepted_errands'
     )
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='errands')
@@ -51,6 +53,19 @@ class ErrandRequest(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(reward__gt=0),
+                name='errand_reward_positive',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(taker__isnull=True) | ~models.Q(taker=models.F('owner')),
+                name='errand_taker_not_owner',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['status', 'deadline'], name='errand_status_deadline_idx'),
+        ]
 
     def __str__(self):
         return self.title
@@ -59,7 +74,19 @@ class ErrandRequest(models.Model):
         return reverse('errand_detail', args=[self.pk])
 
     @property
+    def is_overdue(self):
+        """An accepted errand whose deadline has passed and is not completed yet."""
+        return self.status == self.Status.ACCEPTED and self.deadline < timezone.now()
+
+    def get_status_display(self):
+        if self.is_overdue:
+            return 'Overdue'
+        return self._get_FIELD_display(self._meta.get_field('status'))
+
+    @property
     def badge_class(self):
+        if self.is_overdue:
+            return 'danger'
         return {
             'open': 'success',
             'accepted': 'primary',

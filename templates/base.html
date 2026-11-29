@@ -56,5 +56,22 @@
   {% block content %}{% endblock %}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Stop double submissions: disable the submit buttons after the first click
+  document.querySelectorAll('form[method="post"]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (event.defaultPrevented) { return; }  // e.g. the user pressed Cancel in a confirm box
+      form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+        button.disabled = true;
+      });
+    });
+  });
+  // Re-enable the buttons if the user comes back with the Back button
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('button[type="submit"]').forEach(function (button) {
+      button.disabled = false;
+    });
+  });
+</script>
 </body>
 </html>
