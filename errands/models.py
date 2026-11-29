@@ -26,11 +26,12 @@ class ErrandRequest(models.Model):
         CONFIRMED = 'confirmed', 'Reward confirmed'
         CANCELLED = 'cancelled', 'Cancelled'
 
+    # PROTECT: errand records (and their rewards) must not disappear silently if a user is deleted
     owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posted_errands'
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='posted_errands'
     )
     taker = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         null=True, blank=True, related_name='accepted_errands'
     )
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='errands')
@@ -52,6 +53,19 @@ class ErrandRequest(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(reward__gt=0),
+                name='errand_reward_positive',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(taker__isnull=True) | ~models.Q(taker=models.F('owner')),
+                name='errand_taker_not_owner',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['status', 'deadline'], name='errand_status_deadline_idx'),
+        ]
 
     def __str__(self):
         return self.title

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -67,16 +68,17 @@ def errand_list(request):
 @role_required(MEMBER)
 def errand_create(request):
     if request.method == 'POST':
-        form = ErrandForm(request.POST)
+        form = ErrandForm(request.POST, owner=request.user)
         if form.is_valid():
-            errand = form.save(commit=False)
-            errand.owner = request.user
-            errand.save()
+            with transaction.atomic():
+                errand = form.save(commit=False)
+                errand.owner = request.user
+                errand.save()
             messages.success(request, 'Your errand has been posted.')
-            return redirect('errand_detail', pk=errand.pk)
+            return redirect('errand_detail', pk=errand.pk)  # redirect after POST
         messages.error(request, 'Please fix the errors below.')
     else:
-        form = ErrandForm()
+        form = ErrandForm(owner=request.user)
     return render(request, 'errands/errand_form.html', {
         'form': form,
         'page_title': 'Post an Errand',
@@ -116,20 +118,27 @@ def errand_detail(request, pk):
 
 @role_required(MEMBER)
 def errand_edit(request, pk):
+    # 404 for anyone who is not the owner
     errand = get_object_or_404(ErrandRequest, pk=pk, owner=request.user)
     if errand.status != Status.OPEN:
         messages.error(request, 'You can only edit errands that are still open.')
         return redirect('errand_detail', pk=pk)
 
     if request.method == 'POST':
-        form = ErrandForm(request.POST, instance=errand)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Errand updated successfully.')
-            return redirect('errand_detail', pk=pk)
+        with transaction.atomic():
+            # Lock the row so a taker cannot accept it while the owner is saving
+            errand = ErrandRequest.objects.select_for_update().get(pk=pk)
+            if errand.status != Status.OPEN:
+                messages.error(request, 'This errand was just accepted, so it can no longer be edited.')
+                return redirect('errand_detail', pk=pk)
+            form = ErrandForm(request.POST, instance=errand, owner=request.user)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Errand updated successfully.')
+                return redirect('errand_detail', pk=pk)
         messages.error(request, 'Please fix the errors below.')
     else:
-        form = ErrandForm(instance=errand)
+        form = ErrandForm(instance=errand, owner=request.user)
     return render(request, 'errands/errand_form.html', {
         'form': form,
         'page_title': 'Edit Errand',
@@ -145,9 +154,15 @@ def errand_delete(request, pk):
         return redirect('errand_detail', pk=pk)
 
     if request.method == 'POST':
-        errand.delete()
-        messages.success(request, 'Errand deleted.')
-        return redirect('my_requests')
+        with transaction.atomic():
+            deleted, _ = ErrandRequest.objects.filter(
+                pk=pk, owner=request.user, status=Status.OPEN
+            ).delete()
+        if deleted:
+            messages.success(request, 'Errand deleted.')
+            return redirect('my_requests')
+        messages.error(request, 'This errand can no longer be deleted.')
+        return redirect('errand_detail', pk=pk)
     return render(request, 'errands/errand_confirm_delete.html', {'errand': errand})
 
 
