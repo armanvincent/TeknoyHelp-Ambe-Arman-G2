@@ -2,25 +2,27 @@
 {% block title %}My Profile | TeknoyHelp{% endblock %}
 {% block content %}
 <div class="row justify-content-center">
-  <div class="col-md-6">
-    <div class="card shadow-sm">
-      <div class="card-body text-center">
-        {% if user.profile_photo %}
-          <img src="{{ user.profile_photo.url }}" class="rounded-circle mb-3" width="120" height="120" style="object-fit: cover;" alt="Profile photo">
-        {% else %}
-          <div class="rounded-circle bg-secondary text-white d-inline-flex align-items-center justify-content-center mb-3" style="width:120px;height:120px;font-size:48px;">
-            {{ user.username|first|upper }}
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body p-4">
+        <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+          {% if user.profile_photo %}
+            <img src="{{ user.profile_photo.url }}" class="th-avatar th-avatar-lg" alt="Profile photo">
+          {% else %}
+            <span class="th-avatar th-avatar-lg">{{ user.username|first|upper }}</span>
+          {% endif %}
+          <div>
+            <h3 class="mb-1">{{ user.get_full_name|default:user.username }}</h3>
+            <span class="th-chip">{{ user.get_role_display }}</span>
           </div>
-        {% endif %}
-        <h4>{{ user.get_full_name|default:user.username }}</h4>
-        <span class="badge bg-primary mb-3">{{ user.get_role_display }}</span>
-        <ul class="list-group list-group-flush text-start">
-          <li class="list-group-item"><strong>Username:</strong> {{ user.username }}</li>
-          <li class="list-group-item"><strong>Email:</strong> {{ user.email }}</li>
-          <li class="list-group-item"><strong>Contact:</strong> {{ user.contact_number|default:"Not set" }}</li>
-          <li class="list-group-item"><strong>Joined:</strong> {{ user.date_joined|date:"F d, Y" }}</li>
-        </ul>
-        <a href="{% url 'profile_edit' %}" class="btn btn-primary mt-3">Edit Profile</a>
+          <a href="{% url 'profile_edit' %}" class="btn btn-outline-primary ms-auto">Edit profile</a>
+        </div>
+        <dl class="th-facts">
+          <dt>Username</dt><dd>{{ user.username }}</dd>
+          <dt>Email</dt><dd>{{ user.email }}</dd>
+          <dt>Contact</dt><dd>{{ user.contact_number|default:"Not set" }}</dd>
+          <dt>Member since</dt><dd>{{ user.date_joined|date:"F d, Y" }}</dd>
+        </dl>
       </div>
     </div>
   </div>
