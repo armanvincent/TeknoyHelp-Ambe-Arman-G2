@@ -1,8 +1,19 @@
 {% extends 'base.html' %}
-{% block title %}Member Dashboard | TeknoyHelp{% endblock %}
+{% load static %}
+{% block title %}Dashboard | TeknoyHelp{% endblock %}
 {% block content %}
-<h2>Welcome, {{ user.first_name|default:user.username }}!</h2>
-<p class="text-muted">Post errands or help other Teknoys earn a reward.</p>
+<section class="th-hero">
+  <div>
+    <div class="th-eyebrow">Member dashboard</div>
+    <h2>Hello, {{ user.first_name|default:user.username }}!</h2>
+    <p>Post an errand, or help a fellow Teknoy and earn a reward.</p>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'errand_create' %}" class="btn btn-success">Post an errand</a>
+      <a href="{% url 'errand_list' %}" class="btn btn-outline-light">Browse errands</a>
+    </div>
+  </div>
+  <img src="{% static 'accounts/img/teknoy-wildcat.png' %}" alt="" class="th-hero-logo">
+</section>
 
 {% if needs_confirmation %}
   <div class="alert alert-warning">
@@ -11,31 +22,22 @@
   </div>
 {% endif %}
 
-<div class="d-flex gap-2 mb-4 flex-wrap">
-  <a href="{% url 'errand_create' %}" class="btn btn-primary">Post an Errand</a>
-  <a href="{% url 'errand_list' %}" class="btn btn-outline-primary">Browse Errands</a>
-</div>
-
 <div class="row g-3 mb-4">
-  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
-    <h6 class="text-muted">My open requests</h6><h2>{{ posted_open }}</h2></div></div></div>
-  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
-    <h6 class="text-muted">Requests in progress</h6><h2>{{ posted_in_progress }}</h2></div></div></div>
-  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
-    <h6 class="text-muted">My active tasks</h6><h2>{{ tasks_active }}</h2></div></div></div>
-  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
-    <h6 class="text-muted">Total earned</h6><h2 class="text-success">&#8369;{{ total_earned }}</h2></div></div></div>
+  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">My open requests</div><div class="num">{{ posted_open }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">Requests in progress</div><div class="num">{{ posted_in_progress }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">My active tasks</div><div class="num">{{ tasks_active }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">Total earned</div><div class="num">&#8369;{{ total_earned }}</div></div></div>
 </div>
 
 <div class="row g-3">
   <div class="col-md-6">
-    <div class="card">
+    <div class="card h-100">
       <div class="card-header d-flex justify-content-between">
-        <span>Recent requests</span><a href="{% url 'my_requests' %}">View all</a>
+        <span>Recent requests</span><a href="{% url 'my_requests' %}" class="small">View all</a>
       </div>
       <ul class="list-group list-group-flush">
         {% for e in recent_posted %}
-          <li class="list-group-item d-flex justify-content-between">
+          <li class="list-group-item d-flex justify-content-between align-items-center">
             <a href="{% url 'errand_detail' e.pk %}">{{ e.title }}</a>
             <span class="badge bg-{{ e.badge_class }}">{{ e.get_status_display }}</span>
           </li>
@@ -46,13 +48,13 @@
     </div>
   </div>
   <div class="col-md-6">
-    <div class="card">
+    <div class="card h-100">
       <div class="card-header d-flex justify-content-between">
-        <span>Recent tasks</span><a href="{% url 'my_tasks' %}">View all</a>
+        <span>Recent tasks</span><a href="{% url 'my_tasks' %}" class="small">View all</a>
       </div>
       <ul class="list-group list-group-flush">
         {% for e in recent_tasks %}
-          <li class="list-group-item d-flex justify-content-between">
+          <li class="list-group-item d-flex justify-content-between align-items-center">
             <a href="{% url 'errand_detail' e.pk %}">{{ e.title }}</a>
             <span class="badge bg-{{ e.badge_class }}">{{ e.get_status_display }}</span>
           </li>
