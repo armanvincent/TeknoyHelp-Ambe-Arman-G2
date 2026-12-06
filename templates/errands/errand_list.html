@@ -1,24 +1,26 @@
 {% extends 'base.html' %}
-{% block title %}Browse Errands | TeknoyHelp{% endblock %}
+{% block title %}Explore | TeknoyHelp{% endblock %}
 {% block content %}
 <div class="th-page-head">
   <div>
-    <div class="th-eyebrow">Open errands</div>
-    <h2>Browse errands</h2>
+    <div class="th-eyebrow">Explore</div>
+    <h2>Find an errand</h2>
   </div>
-  <a href="{% url 'errand_create' %}" class="btn btn-primary">+ Post an errand</a>
+  <a href="{% url 'errand_create' %}" class="btn btn-th-primary">+ Post an errand</a>
 </div>
 
-<form method="get" class="card card-body mb-4">
+<form method="get" class="th-glass p-3 mb-4">
   <div class="row g-2">
-    <div class="col-md-5">{{ filter_form.q }}</div>
-    <div class="col-md-4">{{ filter_form.category }}</div>
-    <div class="col-md-3">{{ filter_form.sort }}</div>
+    <div class="col-md-6">{{ filter_form.q }}</div>
+    <div class="col-md-3">{{ filter_form.category }}</div>
+    <div class="col-md-3">{{ filter_form.location }}</div>
+    <div class="col-md-3">{{ filter_form.due }}</div>
     <div class="col-md-3">{{ filter_form.min_reward }}</div>
     <div class="col-md-3">{{ filter_form.max_reward }}</div>
-    <div class="col-md-6 d-flex gap-2">
-      <button type="submit" class="btn btn-primary">Search</button>
-      <a href="{% url 'errand_list' %}" class="btn btn-outline-primary">Clear</a>
+    <div class="col-md-3">{{ filter_form.sort }}</div>
+    <div class="col-12 d-flex gap-2">
+      <button type="submit" class="btn btn-th-primary">Search</button>
+      <a href="{% url 'errand_list' %}" class="btn btn-th-ghost">Clear</a>
     </div>
   </div>
   {% if filter_form.errors %}
@@ -26,22 +28,14 @@
   {% endif %}
 </form>
 
-<div class="row g-3">
+<div class="th-grid2">
   {% for e in page_obj %}
-    <div class="col-md-6 col-lg-4">
-      <a href="{% url 'errand_detail' e.pk %}" class="th-errand">
-        <span><span class="th-chip">{{ e.category.name }}</span></span>
-        <h5>{{ e.title }}</h5>
-        <p class="th-meta">{{ e.location }}</p>
-        <p class="th-meta">Due {{ e.deadline|date:"M d, Y h:i A" }}</p>
-        <div class="th-errand-foot">
-          <span class="th-reward">&#8369;{{ e.reward }}</span>
-          <span class="th-by">by {{ e.owner.username }}</span>
-        </div>
-      </a>
-    </div>
+    {% include 'errands/_feed_card.html' %}
   {% empty %}
-    <div class="col-12"><div class="alert alert-info">No errands found.</div></div>
+    <div class="th-empty" style="grid-column: 1 / -1;">
+      <h4>No errands found</h4>
+      <p class="text-muted mb-0">Try a different search or clear the filters.</p>
+    </div>
   {% endfor %}
 </div>
 
