@@ -61,6 +61,12 @@ class ErrandFilterForm(BootstrapFormMixin, forms.Form):
         ('reward_low', 'Lowest reward'),
         ('deadline', 'Earliest deadline'),
     ]
+    DUE_CHOICES = [
+        ('', 'Any deadline'),
+        ('today', 'Within 24 hours'),
+        ('3days', 'Within 3 days'),
+        ('week', 'Within a week'),
+    ]
 
     q = forms.CharField(
         required=False,
@@ -70,6 +76,12 @@ class ErrandFilterForm(BootstrapFormMixin, forms.Form):
     category = forms.ModelChoiceField(
         queryset=Category.objects.all(), required=False, empty_label='All categories'
     )
+    location = forms.CharField(
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={'placeholder': 'Location'}),
+    )
+    due = forms.ChoiceField(choices=DUE_CHOICES, required=False)
     min_reward = forms.DecimalField(
         required=False, min_value=0, max_digits=8, decimal_places=2,
         widget=forms.NumberInput(attrs={'placeholder': 'Min reward'}),
