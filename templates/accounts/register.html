@@ -1,8 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Register | TeknoyHelp{% endblock %}
-{% block navbar %}{% endblock %}
-{% block wrapper %}
+{% block shell %}
 <div class="th-auth">
   <aside class="th-auth-side">
     <div class="th-auth-side-inner">
@@ -12,18 +11,18 @@
     </div>
   </aside>
   <section class="th-auth-main">
-    <div class="th-auth-box">
+    <button type="button" class="th-icon-btn th-auth-toggle" data-theme-toggle aria-label="Switch light or dark mode">{% include 'partials/_theme_icons.html' %}</button>
+    <div class="th-auth-box th-glass">
       {% include 'partials/_messages.html' %}
       <h2>Create your account</h2>
       <p class="text-muted mb-4">Use your CIT-U email address.</p>
       <form method="post" novalidate>
         {% csrf_token %}
         {% include 'accounts/_form.html' %}
-        <button type="submit" class="btn btn-primary w-100">Register</button>
+        <button type="submit" class="btn btn-th-primary w-100 py-2">Register</button>
       </form>
-      <p class="th-auth-alt">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+      <p class="th-auth-alt mb-0">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
     </div>
   </section>
 </div>
 {% endblock %}
-{% block footer %}{% endblock %}
