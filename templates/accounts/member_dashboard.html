@@ -17,8 +17,8 @@
 
     <a href="{% url 'errand_create' %}" class="th-composer">
       {% include 'partials/_avatar.html' with u=user cls='' %}
-      <span>Need something done on campus?</span>
-      <span class="btn btn-th-primary btn-sm flex-grow-0">Post an errand</span>
+      <span class="th-composer-text">Need something done on campus?</span>
+      <span class="btn btn-th-primary btn-sm">Post an errand</span>
     </a>
 
     <div class="th-chiprow">
@@ -49,7 +49,7 @@
       <div class="card-header d-flex justify-content-between">
         <span>Active tasks</span><a href="{% url 'my_tasks' %}" class="small">All</a>
       </div>
-      <ul class="list-group list-group-flush">
+      <ul class="list-group">
         {% for e in active_tasks %}
           <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
             <a href="{% url 'errand_detail' e.pk %}" class="text-truncate">{{ e.title }}</a>
@@ -65,7 +65,7 @@
       <div class="card-header d-flex justify-content-between">
         <span>My requests</span><a href="{% url 'my_requests' %}" class="small">All</a>
       </div>
-      <ul class="list-group list-group-flush">
+      <ul class="list-group">
         {% for e in recent_posted %}
           <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
             <a href="{% url 'errand_detail' e.pk %}" class="text-truncate">{{ e.title }}</a>

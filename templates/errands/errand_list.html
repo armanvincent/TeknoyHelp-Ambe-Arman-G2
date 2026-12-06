@@ -9,24 +9,22 @@
   <a href="{% url 'errand_create' %}" class="btn btn-th-primary">+ Post an errand</a>
 </div>
 
-<form method="get" class="th-glass p-3 mb-4">
-  <div class="row g-2">
-    <div class="col-md-6">{{ filter_form.q }}</div>
-    <div class="col-md-3">{{ filter_form.category }}</div>
-    <div class="col-md-3">{{ filter_form.location }}</div>
-    <div class="col-md-3">{{ filter_form.due }}</div>
-    <div class="col-md-3">{{ filter_form.min_reward }}</div>
-    <div class="col-md-3">{{ filter_form.max_reward }}</div>
-    <div class="col-md-3">{{ filter_form.sort }}</div>
-    <div class="col-12 d-flex gap-2">
-      <button type="submit" class="btn btn-th-primary">Search</button>
-      <a href="{% url 'errand_list' %}" class="btn btn-th-ghost">Clear</a>
-    </div>
+<form method="get" class="th-glass th-filters">
+  <div class="span2">{{ filter_form.q }}</div>
+  <div>{{ filter_form.category }}</div>
+  <div>{{ filter_form.location }}</div>
+  <div>{{ filter_form.due }}</div>
+  <div>{{ filter_form.min_reward }}</div>
+  <div>{{ filter_form.max_reward }}</div>
+  <div>{{ filter_form.sort }}</div>
+  <div class="actions">
+    <button type="submit" class="btn btn-th-primary">Search</button>
+    <a href="{% url 'errand_list' %}" class="btn btn-th-ghost">Clear</a>
   </div>
-  {% if filter_form.errors %}
-    <div class="text-danger small mt-2">{{ filter_form.errors }}</div>
-  {% endif %}
 </form>
+{% if filter_form.errors %}
+  <div class="text-danger small mb-3">{{ filter_form.errors }}</div>
+{% endif %}
 
 <div class="th-grid2">
   {% for e in page_obj %}
@@ -39,5 +37,5 @@
   {% endfor %}
 </div>
 
-{% include 'errands/_pagination.html' %}
+<div class="mt-3">{% include 'errands/_pagination.html' %}</div>
 {% endblock %}
