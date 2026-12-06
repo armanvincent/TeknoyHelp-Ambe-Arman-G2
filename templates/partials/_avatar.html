@@ -1,0 +1,1 @@
+{% if u.profile_photo %}<img src="{{ u.profile_photo.url }}" class="th-avatar {{ cls }}" alt="">{% else %}<span class="th-avatar {{ cls }}">{{ u.username|first|upper }}</span>{% endif %}

@@ -6,7 +6,8 @@ from django.db.models import Sum
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from errands.models import ErrandRequest
+from errands.models import Category, ErrandRequest
+from errands.views import filtered_open_errands, paginate
 from .decorators import role_required
 from .forms import LoginForm, ProfileForm, RegisterForm
 from .models import User
@@ -61,8 +62,13 @@ def dashboard(request):
 
 @role_required(User.Role.MEMBER)
 def member_dashboard(request):
+    """Home feed: open errands from other members (accept them here) + my activity."""
     posted = ErrandRequest.objects.filter(owner=request.user)
     tasks = ErrandRequest.objects.filter(taker=request.user)
+
+    form, errands = filtered_open_errands(request)
+    page_obj, querystring = paginate(request, errands, 8)
+
     context = {
         'posted_open': posted.filter(status=Status.OPEN).count(),
         'posted_in_progress': posted.filter(status=Status.ACCEPTED).count(),
@@ -71,9 +77,20 @@ def member_dashboard(request):
         'tasks_active': tasks.filter(status__in=[Status.ACCEPTED, Status.COMPLETED]).count(),
         'tasks_done': tasks.filter(status=Status.CONFIRMED).count(),
         'total_earned': tasks.filter(status=Status.CONFIRMED).aggregate(total=Sum('reward'))['total'] or 0,
-        'recent_posted': posted.select_related('category')[:5],
-        'recent_tasks': tasks.select_related('category', 'owner')[:5],
+        'recent_posted': posted.select_related('category')[:4],
+        'active_tasks': tasks.filter(
+            status__in=[Status.ACCEPTED, Status.COMPLETED]
+        ).select_related('category', 'owner')[:4],
+        'filter_form': form,
+        'page_obj': page_obj,
+        'querystring': querystring,
+        'categories': Category.objects.all(),
+        'current_category': request.GET.get('category', ''),
+        'current_sort': request.GET.get('sort', ''),
     }
+    # The infinite scroll asks for the next page and only needs the cards
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        return render(request, 'errands/_feed_items.html', context)
     return render(request, 'accounts/member_dashboard.html', context)
 
 

@@ -1,8 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Log in | TeknoyHelp{% endblock %}
-{% block navbar %}{% endblock %}
-{% block wrapper %}
+{% block shell %}
 <div class="th-auth">
   <aside class="th-auth-side">
     <div class="th-auth-side-inner">
@@ -12,7 +11,8 @@
     </div>
   </aside>
   <section class="th-auth-main">
-    <div class="th-auth-box">
+    <button type="button" class="th-icon-btn th-auth-toggle" data-theme-toggle aria-label="Switch light or dark mode">{% include 'partials/_theme_icons.html' %}</button>
+    <div class="th-auth-box th-glass">
       {% include 'partials/_messages.html' %}
       <h2>Welcome back</h2>
       <p class="text-muted mb-4">Log in to post or accept campus errands.</p>
@@ -20,11 +20,10 @@
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.GET.next }}">
         {% include 'accounts/_form.html' %}
-        <button type="submit" class="btn btn-primary w-100">Log in</button>
+        <button type="submit" class="btn btn-th-primary w-100 py-2">Log in</button>
       </form>
-      <p class="th-auth-alt">New here? <a href="{% url 'register' %}">Create an account</a></p>
+      <p class="th-auth-alt mb-0">New here? <a href="{% url 'register' %}">Create an account</a></p>
     </div>
   </section>
 </div>
 {% endblock %}
-{% block footer %}{% endblock %}
