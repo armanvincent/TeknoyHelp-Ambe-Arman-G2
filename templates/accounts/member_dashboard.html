@@ -1,68 +1,82 @@
 {% extends 'base.html' %}
-{% load static %}
-{% block title %}Dashboard | TeknoyHelp{% endblock %}
+{% block title %}Home | TeknoyHelp{% endblock %}
 {% block content %}
-<section class="th-hero">
-  <div>
-    <div class="th-eyebrow">Member dashboard</div>
-    <h2>Hello, {{ user.first_name|default:user.username }}!</h2>
-    <p>Post an errand, or help a fellow Teknoy and earn a reward.</p>
-    <div class="d-flex gap-2 flex-wrap">
-      <a href="{% url 'errand_create' %}" class="btn btn-success">Post an errand</a>
-      <a href="{% url 'errand_list' %}" class="btn btn-outline-light">Browse errands</a>
+<div class="th-feed-layout">
+
+  <section>
+    <div class="th-stats-strip">
+      {% include 'partials/_activity_stats.html' %}
     </div>
-  </div>
-  <img src="{% static 'accounts/img/teknoy-wildcat.png' %}" alt="" class="th-hero-logo">
-</section>
 
-{% if needs_confirmation %}
-  <div class="alert alert-warning">
-    You have {{ needs_confirmation }} completed errand{{ needs_confirmation|pluralize }} waiting for your confirmation.
-    <a href="{% url 'my_requests' %}?status=completed" class="alert-link">Review now</a>
-  </div>
-{% endif %}
+    {% if needs_confirmation %}
+      <div class="th-callout">
+        <span>You have {{ needs_confirmation }} completed errand{{ needs_confirmation|pluralize }} waiting for your confirmation.</span>
+        <a href="{% url 'my_requests' %}?status=completed" class="btn btn-th-gold btn-sm">Review</a>
+      </div>
+    {% endif %}
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">My open requests</div><div class="num">{{ posted_open }}</div></div></div>
-  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">Requests in progress</div><div class="num">{{ posted_in_progress }}</div></div></div>
-  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">My active tasks</div><div class="num">{{ tasks_active }}</div></div></div>
-  <div class="col-6 col-lg-3"><div class="th-stat"><div class="label">Total earned</div><div class="num">&#8369;{{ total_earned }}</div></div></div>
-</div>
+    <a href="{% url 'errand_create' %}" class="th-composer">
+      {% include 'partials/_avatar.html' with u=user cls='' %}
+      <span>Need something done on campus?</span>
+      <span class="btn btn-th-primary btn-sm flex-grow-0">Post an errand</span>
+    </a>
 
-<div class="row g-3">
-  <div class="col-md-6">
-    <div class="card h-100">
+    <div class="th-chiprow">
+      <a class="th-cat {% if not current_category %}active{% endif %}" href="?sort={{ current_sort }}">All</a>
+      {% for c in categories %}
+        <a class="th-cat {% if current_category == c.pk|stringformat:'s' %}active{% endif %}" href="?category={{ c.pk }}&sort={{ current_sort }}">{{ c.name }}</a>
+      {% endfor %}
+    </div>
+
+    <div class="th-seg">
+      <a class="{% if not current_sort or current_sort == 'newest' %}active{% endif %}" href="?category={{ current_category }}&sort=newest">Latest</a>
+      <a class="{% if current_sort == 'reward_high' %}active{% endif %}" href="?category={{ current_category }}&sort=reward_high">Top reward</a>
+      <a class="{% if current_sort == 'deadline' %}active{% endif %}" href="?category={{ current_category }}&sort=deadline">Ending soon</a>
+    </div>
+
+    <div id="feed">
+      {% include 'errands/_feed_items.html' %}
+    </div>
+  </section>
+
+  <aside class="th-rail">
+    <div class="card">
+      <div class="card-header">Your activity</div>
+      <div class="card-body">{% include 'partials/_activity_stats.html' %}</div>
+    </div>
+
+    <div class="card">
       <div class="card-header d-flex justify-content-between">
-        <span>Recent requests</span><a href="{% url 'my_requests' %}" class="small">View all</a>
+        <span>Active tasks</span><a href="{% url 'my_tasks' %}" class="small">All</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for e in active_tasks %}
+          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+            <a href="{% url 'errand_detail' e.pk %}" class="text-truncate">{{ e.title }}</a>
+            <span class="badge bg-{{ e.badge_class }}">{{ e.get_status_display }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small">No active tasks. Accept one from the feed!</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <span>My requests</span><a href="{% url 'my_requests' %}" class="small">All</a>
       </div>
       <ul class="list-group list-group-flush">
         {% for e in recent_posted %}
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a href="{% url 'errand_detail' e.pk %}">{{ e.title }}</a>
+          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+            <a href="{% url 'errand_detail' e.pk %}" class="text-truncate">{{ e.title }}</a>
             <span class="badge bg-{{ e.badge_class }}">{{ e.get_status_display }}</span>
           </li>
         {% empty %}
-          <li class="list-group-item text-muted">You have not posted any errands yet.</li>
+          <li class="list-group-item text-muted small">You have not posted any errands yet.</li>
         {% endfor %}
       </ul>
     </div>
-  </div>
-  <div class="col-md-6">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between">
-        <span>Recent tasks</span><a href="{% url 'my_tasks' %}" class="small">View all</a>
-      </div>
-      <ul class="list-group list-group-flush">
-        {% for e in recent_tasks %}
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a href="{% url 'errand_detail' e.pk %}">{{ e.title }}</a>
-            <span class="badge bg-{{ e.badge_class }}">{{ e.get_status_display }}</span>
-          </li>
-        {% empty %}
-          <li class="list-group-item text-muted">You have not accepted any errands yet.</li>
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
+  </aside>
+
 </div>
 {% endblock %}
