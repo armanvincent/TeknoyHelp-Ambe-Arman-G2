@@ -1,109 +1,170 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light" data-bs-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}TeknoyHelp{% endblock %}</title>
   <link rel="icon" type="image/png" href="{% static 'accounts/img/favicon.png' %}">
+  <script>
+    // Apply the saved theme before the page paints (no flash)
+    (function () {
+      var theme = 'light';
+      try {
+        theme = localStorage.getItem('th-theme') ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-bs-theme', theme);
+    })();
+  </script>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'accounts/css/teknoy.css' %}" rel="stylesheet">
 </head>
 <body>
+<div class="th-bg" aria-hidden="true"></div>
+{% include 'partials/_icons.html' %}
 
-{% block navbar %}
-<div class="th-topline"></div>
-<nav class="navbar navbar-expand-lg th-nav">
-  <div class="container">
-    <a class="navbar-brand th-brand" href="{% url 'home' %}">
-      <img src="{% static 'accounts/img/teknoy-wildcat.png' %}" alt="" class="th-logo">
+{% block shell %}
+{% with current=request.resolver_match.url_name %}
+<div class="{% if user.is_authenticated %}th-shell{% else %}th-shell-anon{% endif %}">
+
+  {% if user.is_authenticated %}
+  <aside class="th-side th-glass">
+    <a class="th-brand" href="{% url 'home' %}">
+      <img src="{% static 'accounts/img/teknoy-wildcat.png' %}" alt="">
       <span>TeknoyHelp</span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle menu">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="mainNav">
-      {% with current=request.resolver_match.url_name %}
-      <ul class="navbar-nav me-auto ms-lg-3">
-        {% if user.is_authenticated %}
-          <li class="nav-item">
-            <a class="nav-link {% if current == 'member_dashboard' or current == 'admin_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
-          </li>
-          {% if user.role == 'member' %}
-            <li class="nav-item"><a class="nav-link {% if current == 'errand_list' %}active{% endif %}" href="{% url 'errand_list' %}">Browse</a></li>
-            <li class="nav-item"><a class="nav-link {% if current == 'my_requests' %}active{% endif %}" href="{% url 'my_requests' %}">My Requests</a></li>
-            <li class="nav-item"><a class="nav-link {% if current == 'my_tasks' %}active{% endif %}" href="{% url 'my_tasks' %}">My Tasks</a></li>
-          {% elif user.role == 'admin' %}
-            <li class="nav-item"><a class="nav-link {% if current == 'manage_errands' %}active{% endif %}" href="{% url 'manage_errands' %}">Manage Errands</a></li>
-          {% endif %}
-        {% endif %}
-      </ul>
-      <div class="d-flex align-items-center gap-3">
-        {% if user.is_authenticated %}
-          {% if user.role == 'member' %}
-            <a class="btn btn-primary btn-sm" href="{% url 'errand_create' %}">+ Post errand</a>
-          {% endif %}
-          <div class="dropdown">
-            <a class="d-flex align-items-center gap-2 text-decoration-none th-user" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              {% if user.profile_photo %}
-                <img src="{{ user.profile_photo.url }}" class="th-avatar" alt="">
-              {% else %}
-                <span class="th-avatar">{{ user.username|first|upper }}</span>
-              {% endif %}
-              <span class="d-none d-md-inline">{{ user.first_name|default:user.username }}</span>
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item" href="{% url 'profile' %}">My profile</a></li>
-              {% if user.role == 'admin' %}
-                <li><a class="dropdown-item" href="{% url 'admin:index' %}">Django Admin</a></li>
-              {% endif %}
-              <li><hr class="dropdown-divider"></li>
-              <li>
-                <form method="post" action="{% url 'logout' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="dropdown-item">Log out</button>
-                </form>
-              </li>
-            </ul>
-          </div>
-        {% else %}
+    <nav class="th-nav" aria-label="Main">
+      {% if user.role == 'member' %}
+        <a class="th-nav-item {% if current == 'member_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+        <a class="th-nav-item {% if current == 'errand_list' %}active{% endif %}" href="{% url 'errand_list' %}"><svg class="ic"><use href="#i-compass"/></svg>Explore</a>
+        <a class="th-nav-item {% if current == 'my_requests' %}active{% endif %}" href="{% url 'my_requests' %}"><svg class="ic"><use href="#i-list"/></svg>My Requests</a>
+        <a class="th-nav-item {% if current == 'my_tasks' %}active{% endif %}" href="{% url 'my_tasks' %}"><svg class="ic"><use href="#i-check"/></svg>My Tasks</a>
+      {% else %}
+        <a class="th-nav-item {% if current == 'admin_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+        <a class="th-nav-item {% if current == 'manage_errands' %}active{% endif %}" href="{% url 'manage_errands' %}"><svg class="ic"><use href="#i-list"/></svg>Manage Errands</a>
+        <a class="th-nav-item" href="{% url 'admin:index' %}"><svg class="ic"><use href="#i-shield"/></svg>Django Admin</a>
+      {% endif %}
+      <a class="th-nav-item {% if current == 'profile' or current == 'profile_edit' %}active{% endif %}" href="{% url 'profile' %}"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+    </nav>
+    {% if user.role == 'member' %}
+      <a href="{% url 'errand_create' %}" class="btn btn-th-primary mt-3 py-2">+ Post an errand</a>
+    {% endif %}
+    <div class="th-side-bottom">
+      <a class="th-userchip" href="{% url 'profile' %}">
+        {% include 'partials/_avatar.html' with u=user cls='' %}
+        <div><strong>{{ user.first_name|default:user.username }}</strong><small>@{{ user.username }}</small></div>
+      </a>
+      <div class="d-flex gap-2 align-items-center">
+        <button type="button" class="th-icon-btn" data-theme-toggle aria-label="Switch light or dark mode">{% include 'partials/_theme_icons.html' %}</button>
+        <form method="post" action="{% url 'logout' %}" class="flex-grow-1 m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-th-ghost btn-sm w-100"><svg class="ic" style="width:16px;height:16px"><use href="#i-logout"/></svg> Log out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  {% endif %}
+
+  <div class="th-content">
+    {% if user.is_authenticated %}
+      <header class="th-topbar th-glass">
+        <a class="th-brand" href="{% url 'home' %}"><img src="{% static 'accounts/img/teknoy-wildcat.png' %}" alt=""><span>TeknoyHelp</span></a>
+        <button type="button" class="th-icon-btn" data-theme-toggle aria-label="Switch light or dark mode">{% include 'partials/_theme_icons.html' %}</button>
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="th-icon-btn" aria-label="Log out"><svg class="ic"><use href="#i-logout"/></svg></button>
+        </form>
+      </header>
+    {% else %}
+      <header class="th-anon-bar">
+        <a class="th-brand" href="{% url 'home' %}"><img src="{% static 'accounts/img/teknoy-wildcat.png' %}" alt=""><span>TeknoyHelp</span></a>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="th-icon-btn" data-theme-toggle aria-label="Switch light or dark mode">{% include 'partials/_theme_icons.html' %}</button>
           <a class="btn btn-outline-primary btn-sm" href="{% url 'login' %}">Log in</a>
           <a class="btn btn-primary btn-sm" href="{% url 'register' %}">Register</a>
-        {% endif %}
-      </div>
-      {% endwith %}
-    </div>
+        </div>
+      </header>
+    {% endif %}
+
+    <main class="th-main">
+      {% include 'partials/_messages.html' %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="th-footer">TeknoyHelp &middot; Teknoys helping Teknoys</footer>
   </div>
-</nav>
-{% endblock %}
+</div>
 
-{% block wrapper %}
-<main class="container th-main">
-  {% include 'partials/_messages.html' %}
-  {% block content %}{% endblock %}
-</main>
-{% endblock %}
-
-{% block footer %}
-<footer class="th-footer">TeknoyHelp &middot; Teknoys helping Teknoys</footer>
+{% if user.is_authenticated %}
+  <nav class="th-bottomnav th-glass" aria-label="Mobile">
+    {% if user.role == 'member' %}
+      <a class="th-bn-item {% if current == 'member_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+      <a class="th-bn-item {% if current == 'errand_list' %}active{% endif %}" href="{% url 'errand_list' %}"><svg class="ic"><use href="#i-compass"/></svg>Explore</a>
+      <a class="th-bn-item {% if current == 'my_requests' %}active{% endif %}" href="{% url 'my_requests' %}"><svg class="ic"><use href="#i-list"/></svg>Requests</a>
+      <a class="th-bn-item {% if current == 'my_tasks' %}active{% endif %}" href="{% url 'my_tasks' %}"><svg class="ic"><use href="#i-check"/></svg>Tasks</a>
+    {% else %}
+      <a class="th-bn-item {% if current == 'admin_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg class="ic"><use href="#i-home"/></svg>Dashboard</a>
+      <a class="th-bn-item {% if current == 'manage_errands' %}active{% endif %}" href="{% url 'manage_errands' %}"><svg class="ic"><use href="#i-list"/></svg>Manage</a>
+    {% endif %}
+    <a class="th-bn-item {% if current == 'profile' or current == 'profile_edit' %}active{% endif %}" href="{% url 'profile' %}"><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+  </nav>
+  {% if user.role == 'member' %}
+    <a class="th-fab" href="{% url 'errand_create' %}" aria-label="Post an errand"><svg class="ic"><use href="#i-plus"/></svg></a>
+  {% endif %}
+{% endif %}
+{% endwith %}
 {% endblock %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // Stop double submissions: disable the submit buttons after the first click
-  document.querySelectorAll('form[method="post"]').forEach(function (form) {
-    form.addEventListener('submit', function (event) {
-      if (event.defaultPrevented) { return; }  // e.g. the user pressed Cancel in a confirm box
-      form.querySelectorAll('button[type="submit"]').forEach(function (button) {
-        button.disabled = true;
-      });
+  // Light / dark toggle (remembered in this browser)
+  document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      root.setAttribute('data-bs-theme', next);
+      try { localStorage.setItem('th-theme', next); } catch (e) {}
     });
   });
-  // Re-enable the buttons if the user comes back with the Back button
+
+  // Stop double submissions (works for forms loaded later by the feed too)
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || (form.method || '').toLowerCase() !== 'post') { return; }
+    form.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = true; });
+  });
   window.addEventListener('pageshow', function () {
-    document.querySelectorAll('button[type="submit"]').forEach(function (button) {
-      button.disabled = false;
-    });
+    document.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = false; });
   });
+
+  // Infinite scroll for the Home feed
+  var feed = document.getElementById('feed');
+  if (feed && 'IntersectionObserver' in window) {
+    var watch = function (sentinel) {
+      var observer = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) { return; }
+        observer.disconnect();
+        fetch(sentinel.getAttribute('data-next'), {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin'
+        })
+          .then(function (response) { return response.text(); })
+          .then(function (html) {
+            var holder = document.createElement('div');
+            holder.innerHTML = html;
+            var next = holder.querySelector('.th-feed-more');
+            sentinel.remove();
+            while (holder.firstChild) { feed.appendChild(holder.firstChild); }
+            if (next) { watch(next); }
+          })
+          .catch(function () { /* the "Load more" button still works */ });
+      }, { rootMargin: '300px' });
+      observer.observe(sentinel);
+    };
+    var first = feed.querySelector('.th-feed-more');
+    if (first) { watch(first); }
+  }
 </script>
 </body>
 </html>
