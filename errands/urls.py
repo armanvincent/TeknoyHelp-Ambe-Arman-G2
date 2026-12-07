@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, workflow_views
+from . import chat_views, views, workflow_views
 
 urlpatterns = [
     path('', views.errand_list, name='errand_list'),
@@ -16,4 +16,8 @@ urlpatterns = [
     path('<int:pk>/confirm/', workflow_views.errand_confirm, name='errand_confirm'),
     path('<int:pk>/cancel/', workflow_views.errand_cancel, name='errand_cancel'),
     path('<int:pk>/admin-delete/', workflow_views.admin_errand_delete, name='admin_errand_delete'),
+    path('<int:pk>/chat/', chat_views.chat_thread, name='errand_chat'),
+    path('<int:pk>/chat/send/', chat_views.chat_send, name='errand_chat_send'),
+    path('<int:pk>/chat/poll/', chat_views.chat_poll, name='errand_chat_poll'),
+    path('<int:pk>/chat/photo/<int:message_id>/', chat_views.chat_photo, name='errand_chat_photo'),
 ]

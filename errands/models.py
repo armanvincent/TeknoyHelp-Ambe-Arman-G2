@@ -1,10 +1,19 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
+from django.contrib.auth.signals import user_logged_in
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
+
+from .storage import chat_photo_storage
+
+# Chats are deleted this many days after an errand is finished (reward confirmed) or cancelled
+CHAT_RETENTION_DAYS = 7
 
 
 class Category(models.Model):
@@ -94,3 +103,65 @@ class ErrandRequest(models.Model):
             'confirmed': 'dark',
             'cancelled': 'secondary',
         }[self.status]
+
+    # ---------- In-app chat rules ----------
+    @property
+    def chat_is_open(self):
+        """Messages can be sent only while the errand is in progress or waiting for confirmation."""
+        return self.taker_id is not None and self.status in (self.Status.ACCEPTED, self.Status.COMPLETED)
+
+    @property
+    def chat_closed_at(self):
+        """When the chat stopped accepting messages (errand finished or cancelled)."""
+        if self.status == self.Status.CONFIRMED:
+            return self.confirmed_at
+        if self.status == self.Status.CANCELLED:
+            return self.cancelled_at
+        return None
+
+    @property
+    def chat_expires_at(self):
+        closed = self.chat_closed_at
+        return closed + timedelta(days=CHAT_RETENTION_DAYS) if closed else None
+
+    @property
+    def chat_expired(self):
+        expires = self.chat_expires_at
+        return expires is not None and expires <= timezone.now()
+
+
+class ChatMessage(models.Model):
+    errand = models.ForeignKey(ErrandRequest, on_delete=models.CASCADE, related_name='chat_messages')
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='chat_messages'
+    )
+    body = models.TextField(blank=True)
+    image = models.ImageField(
+        upload_to='chat/%Y/%m/', storage=chat_photo_storage, blank=True, null=True
+    )
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sent_at', 'id']
+        indexes = [
+            models.Index(fields=['errand', 'id'], name='chat_errand_id_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.sender} on errand {self.errand_id}'
+
+
+@receiver(post_delete, sender=ChatMessage)
+def delete_chat_photo_file(sender, instance, **kwargs):
+    """Remove the photo from storage when its message is deleted (also for bulk deletes)."""
+    if instance.image:
+        storage, name = instance.image.storage, instance.image.name
+        transaction.on_commit(lambda: storage.delete(name))
+
+
+@receiver(user_logged_in)
+def purge_chats_when_someone_logs_in(sender, request, user, **kwargs):
+    """Cheap, throttled clean-up of expired chats (see errands/chat.py)."""
+    from .chat import purge_if_due
+
+    purge_if_due()

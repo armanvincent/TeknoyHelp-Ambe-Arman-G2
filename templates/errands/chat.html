@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Chat | TeknoyHelp{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'accounts/css/chat.css' %}">
+<div class="th-chat">
+
+  <header class="th-chat-head">
+    <a href="{% url 'errand_detail' errand.pk %}" class="th-icon-btn" aria-label="Back to the errand">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </a>
+    {% include 'partials/_avatar.html' with u=other cls='' %}
+    <div class="th-chat-who">
+      <strong>{{ other.get_full_name|default:other.username }}</strong>
+      <span>{{ errand.title }}</span>
+    </div>
+    <span class="badge bg-{{ errand.badge_class }}">{{ errand.get_status_display }}</span>
+  </header>
+
+  {% if expired %}
+    <div class="th-chat-box">
+      <div class="th-chat-empty">
+        <b>This chat was deleted</b>
+        Chats are deleted 7 days after an errand is finished or cancelled. The errand itself stays in your history.
+      </div>
+    </div>
+  {% else %}
+    <div class="th-chat-box" id="chatBox"
+         data-poll="{% url 'errand_chat_poll' errand.pk %}"
+         data-last="{{ last_id }}"
+         data-open="{% if can_send %}1{% else %}0{% endif %}">
+      <div class="th-chat-list" id="chatList">{% include 'errands/_chat_messages.html' %}</div>
+      {% if not chat_messages %}
+        <div class="th-chat-empty" id="chatEmpty"><b>No messages yet</b>Say hi and agree on where to meet.</div>
+      {% endif %}
+    </div>
+
+    {% if can_send %}
+      <form class="th-chat-form" id="chatForm" method="post" action="{% url 'errand_chat_send' errand.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="th-chat-preview" id="photoPreview" hidden>
+          <img src="" alt="" id="photoThumb">
+          <span id="photoName"></span>
+          <button type="button" id="photoRemove" aria-label="Remove photo">&times;</button>
+        </div>
+        <div class="th-chat-input">
+          <label class="th-icon-btn" for="chatPhoto" title="Attach a photo">
+            <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 9"/></svg>
+          </label>
+          <input type="file" id="chatPhoto" name="image" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <textarea name="body" id="chatBody" rows="1" maxlength="1000" placeholder="Write a message..."></textarea>
+          <button type="submit" class="btn btn-th-gold">Send</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="th-chat-closed">
+        This chat is read-only. It will be deleted on {{ expires_at|date:"M d, Y" }}. The errand stays in your history.
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <p class="th-chat-note">Chats are deleted 7 days after an errand is finished or cancelled. The errand stays in your history.</p>
+</div>
+
+<script>
+(function () {
+  var box = document.getElementById('chatBox');
+  if (!box) { return; }
+  var list = document.getElementById('chatList');
+  var last = parseInt(box.getAttribute('data-last') || '0', 10);
+  var pollUrl = box.getAttribute('data-poll');
+  var wasOpen = box.getAttribute('data-open') === '1';
+
+  function scrollDown() { box.scrollTop = box.scrollHeight; }
+  scrollDown();
+  // Photos change the height after they finish loading
+  list.addEventListener('load', function (event) {
+    if (event.target.tagName === 'IMG') { scrollDown(); }
+  }, true);
+
+  // Check for new messages every 4 seconds
+  function poll() {
+    if (document.hidden) { return; }
+    fetch(pollUrl + '?after=' + last, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin'
+    })
+      .then(function (response) {
+        var isJson = (response.headers.get('content-type') || '').indexOf('json') !== -1;
+        return response.ok && isJson ? response.json() : null;
+      })
+      .then(function (data) {
+        if (!data) { return; }
+        if (data.html && data.html.trim()) {
+          var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+          list.insertAdjacentHTML('beforeend', data.html);
+          var empty = document.getElementById('chatEmpty');
+          if (empty) { empty.remove(); }
+          last = data.last_id;
+          if (nearBottom) { scrollDown(); }
+        }
+        // The errand was just finished or cancelled: reload to show the read-only state
+        if (wasOpen && !data.open) { window.location.reload(); }
+      })
+      .catch(function () { /* try again at the next check */ });
+  }
+  setInterval(poll, 4000);
+
+  var form = document.getElementById('chatForm');
+  if (!form) { return; }
+  var body = document.getElementById('chatBody');
+  var photo = document.getElementById('chatPhoto');
+  var preview = document.getElementById('photoPreview');
+  var thumb = document.getElementById('photoThumb');
+  var nameLabel = document.getElementById('photoName');
+
+  function clearPhoto() {
+    photo.value = '';
+    preview.hidden = true;
+    thumb.removeAttribute('src');
+  }
+  photo.addEventListener('change', function () {
+    var file = photo.files[0];
+    if (!file) { clearPhoto(); return; }
+    if (file.size > 5 * 1024 * 1024) {
+      alert('That photo is too big. Please use a photo under 5 MB.');
+      clearPhoto();
+      return;
+    }
+    thumb.src = URL.createObjectURL(file);
+    nameLabel.textContent = file.name + ' \u00b7 ' + Math.round(file.size / 1024) + ' KB';
+    preview.hidden = false;
+  });
+  document.getElementById('photoRemove').addEventListener('click', clearPhoto);
+
+  // The box grows with the text; Enter sends, Shift+Enter makes a new line
+  body.addEventListener('input', function () {
+    body.style.height = 'auto';
+    body.style.height = Math.min(body.scrollHeight, 120) + 'px';
+  });
+  body.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      if (body.value.trim() || photo.files.length) {
+        if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+      }
+    }
+  });
+  form.addEventListener('submit', function (event) {
+    if (!body.value.trim() && !photo.files.length) { event.preventDefault(); }
+  });
+})();
+</script>
+{% endblock %}

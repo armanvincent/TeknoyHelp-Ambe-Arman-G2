@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import User
-from .models import ErrandRequest
+from .models import ChatMessage, ErrandRequest
 from .views import paginate
 
 MEMBER = User.Role.MEMBER
@@ -42,7 +42,7 @@ def errand_accept(request, pk):
                 status=Status.ACCEPTED, taker=request.user, accepted_at=timezone.now()
             )
         if updated:
-            messages.success(request, 'You accepted this errand. Contact the owner and get it done!')
+            messages.success(request, 'You accepted this errand. Open the chat to talk with the owner!')
         else:
             messages.error(request, 'Sorry, someone else already accepted this errand.')
     return redirect('errand_detail', pk=pk)
@@ -51,12 +51,18 @@ def errand_accept(request, pk):
 @require_POST
 @role_required(MEMBER)
 def errand_withdraw(request, pk):
-    return _change_status(
-        request, pk, Status.ACCEPTED, 'taker',
-        {'status': Status.OPEN, 'taker': None, 'accepted_at': None},
-        'You withdrew from this errand. It is open again.',
-        'You cannot withdraw from this errand.',
-    )
+    with transaction.atomic():
+        updated = ErrandRequest.objects.filter(
+            pk=pk, status=Status.ACCEPTED, taker=request.user
+        ).update(status=Status.OPEN, taker=None, accepted_at=None)
+        if updated:
+            # The next taker must not see the chat of the previous one (BR-18)
+            ChatMessage.objects.filter(errand_id=pk).delete()
+    if updated:
+        messages.success(request, 'You withdrew from this errand. It is open again.')
+    else:
+        messages.error(request, 'You cannot withdraw from this errand.')
+    return redirect('errand_detail', pk=pk)
 
 
 @require_POST
