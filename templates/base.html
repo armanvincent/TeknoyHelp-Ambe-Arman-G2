@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static notification_tags %}<!DOCTYPE html>
 <html lang="en" data-theme="light" data-bs-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -20,6 +20,7 @@
   <style>.ic{width:18px;height:18px;flex:none}</style>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="{% static 'accounts/css/teknoy.css' %}" rel="stylesheet">
+  <link href="{% static 'accounts/css/notifications.css' %}" rel="stylesheet">
 </head>
 <body>
 <div class="th-bg" aria-hidden="true"></div>
@@ -53,6 +54,24 @@
       {% if user.is_authenticated %}
         {% if user.role == 'member' %}
           <a class="btn btn-primary btn-sm th-hide-sm" href="{% url 'errand_create' %}">+ Post errand</a>
+          {% unread_notifications as unread_n %}
+          <div class="th-notif" id="thNotif" data-panel-url="{% url 'notification_panel' %}">
+            <button type="button" class="th-icon-btn th-notif-btn" id="thNotifBtn" aria-haspopup="true" aria-expanded="false" aria-label="Notifications">
+              <svg class="ic"><use href="#i-bell"/></svg>
+              <span class="th-notif-badge" id="thNotifBadge" {% if not unread_n %}hidden{% endif %}>{% if unread_n > 99 %}99+{% else %}{{ unread_n }}{% endif %}</span>
+            </button>
+            <div class="th-notif-panel" id="thNotifPanel" role="region" aria-label="Notifications">
+              <div class="th-notif-head">
+                <strong>Notifications</strong>
+                <form method="post" action="{% url 'notifications_read_all' %}" id="thNotifReadAll" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="th-notif-link">Mark all as read</button>
+                </form>
+              </div>
+              <div class="th-notif-list" id="thNotifList"><div class="th-notif-empty">Loading&hellip;</div></div>
+              <a class="th-notif-foot" href="{% url 'notification_list' %}">See all notifications</a>
+            </div>
+          </div>
         {% endif %}
         <button type="button" class="th-icon-btn" data-theme-toggle aria-label="Switch light or dark mode">{% include 'partials/_theme_icons.html' %}</button>
         <div class="th-dd" id="thUser">
@@ -120,6 +139,74 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') { account.classList.remove('open'); }
     });
+  }
+
+  // Notification bell: small box on a computer, full-width panel under the header on a phone
+  var notif = document.getElementById('thNotif');
+  if (notif) {
+    var notifButton = document.getElementById('thNotifBtn');
+    var notifBadge = document.getElementById('thNotifBadge');
+    var notifList = document.getElementById('thNotifList');
+    var notifUrl = notif.getAttribute('data-panel-url');
+    var setBadge = function (count) {
+      notifBadge.textContent = count > 99 ? '99+' : count;
+      notifBadge.hidden = !count;
+    };
+    var loadNotifications = function () {
+      return fetch(notifUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then(function (response) {
+          if (!response.ok) { throw new Error('bad response'); }
+          return response.json();
+        })
+        .then(function (data) {
+          notifList.innerHTML = data.html;
+          notifList.setAttribute('data-ready', '1');
+          setBadge(data.count);
+        })
+        .catch(function () {
+          if (notifList.getAttribute('data-ready') !== '1') {
+            notifList.innerHTML = '<div class="th-notif-empty">Could not load notifications. Please try again.</div>';
+          }
+        });
+    };
+    var closeNotif = function () {
+      notif.classList.remove('open');
+      notifButton.setAttribute('aria-expanded', 'false');
+    };
+    notifButton.addEventListener('click', function (event) {
+      event.stopPropagation();
+      var opening = !notif.classList.contains('open');
+      if (opening) {
+        if (links) { links.classList.remove('open'); }
+        if (account) { account.classList.remove('open'); }
+        notif.classList.add('open');
+        notifButton.setAttribute('aria-expanded', 'true');
+        loadNotifications();
+      } else {
+        closeNotif();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (!notif.contains(event.target)) { closeNotif(); }
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { closeNotif(); }
+    });
+    if (menuButton) { menuButton.addEventListener('click', closeNotif); }
+    if (account) { account.querySelector('.th-dd-toggle').addEventListener('click', closeNotif); }
+
+    document.getElementById('thNotifReadAll').addEventListener('submit', function (event) {
+      event.preventDefault();
+      fetch(this.action, {
+        method: 'POST',
+        body: new FormData(this),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin'
+      }).then(loadNotifications).catch(function () {});
+    });
+
+    // Check for new notifications every 30 seconds while this tab is visible
+    setInterval(function () { if (!document.hidden) { loadNotifications(); } }, 30000);
   }
 
   // Stop double submissions (also works for forms loaded later by the feed)

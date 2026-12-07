@@ -151,6 +151,67 @@ class ChatMessage(models.Model):
         return f'{self.sender} on errand {self.errand_id}'
 
 
+class Notification(models.Model):
+    """One line in a user's notification box (bell icon in the header)."""
+
+    class Kind(models.TextChoices):
+        ACCEPTED = 'accepted', 'Errand accepted'
+        WITHDRAWN = 'withdrawn', 'Taker withdrew'
+        COMPLETED = 'completed', 'Marked as completed'
+        CONFIRMED = 'confirmed', 'Reward confirmed'
+        CANCELLED = 'cancelled', 'Errand cancelled'
+        OVERDUE = 'overdue', 'Errand overdue'
+        CHAT = 'chat', 'New chat message'
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications'
+    )
+    errand = models.ForeignKey(ErrandRequest, on_delete=models.CASCADE, related_name='notifications')
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    message = models.TextField()
+    # For chat: how many new messages are grouped in this one notification
+    count = models.PositiveIntegerField(default=1)
+    # default=timezone.now (not auto_now_add) so a grouped chat notification can move to the top
+    created_at = models.DateTimeField(default=timezone.now)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [
+            models.Index(fields=['recipient', 'read_at'], name='notif_recipient_read_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.kind} for {self.recipient}'
+
+    @property
+    def is_unread(self):
+        return self.read_at is None
+
+    @property
+    def icon(self):
+        """Name of the icon in templates/partials/_icons.html."""
+        return {
+            'accepted': 'check', 'withdrawn': 'undo', 'completed': 'check',
+            'confirmed': 'check', 'cancelled': 'x', 'overdue': 'alert', 'chat': 'chat',
+        }[self.kind]
+
+    @property
+    def tone(self):
+        """Colour group used by the CSS."""
+        if self.kind in ('cancelled', 'overdue'):
+            return 'danger'
+        if self.kind in ('withdrawn',):
+            return 'warn'
+        return 'ok'
+
+    def get_url(self):
+        # Chat notifications open the chat; everything else opens the errand page
+        if self.kind == self.Kind.CHAT:
+            return reverse('errand_chat', args=[self.errand_id])
+        return reverse('errand_detail', args=[self.errand_id])
+
+
 @receiver(post_delete, sender=ChatMessage)
 def delete_chat_photo_file(sender, instance, **kwargs):
     """Remove the photo from storage when its message is deleted (also for bulk deletes)."""

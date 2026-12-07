@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Notifications | TeknoyHelp{% endblock %}
+{% block content %}
+<div class="th-page-head">
+  <div>
+    <h2>Notifications</h2>
+    <span class="text-muted">{% if unread %}{{ unread }} unread{% else %}All caught up{% endif %}</span>
+  </div>
+  {% if unread %}
+  <form method="post" action="{% url 'notifications_read_all' %}" class="m-0">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="btn btn-outline-primary btn-sm">Mark all as read</button>
+  </form>
+  {% endif %}
+</div>
+<div class="card th-notif-page">
+  {% include 'errands/_notification_items.html' %}
+</div>
+{% include 'errands/_pagination.html' %}
+{% endblock %}
