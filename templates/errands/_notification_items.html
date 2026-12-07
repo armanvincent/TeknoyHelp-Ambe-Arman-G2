@@ -1,0 +1,14 @@
+{% for n in notifications %}
+  <a class="th-notif-item {% if n.is_unread %}unread{% endif %}" href="{% url 'notification_open' n.pk %}">
+    <span class="th-notif-ic {{ n.tone }}"><svg class="ic"><use href="#i-{{ n.icon }}"/></svg></span>
+    <span class="th-notif-text">
+      <span class="th-notif-msg">{{ n.message }}</span>
+      <small>{{ n.created_at|timesince }} ago</small>
+    </span>
+  </a>
+{% empty %}
+  <div class="th-notif-empty">
+    <b>You're all caught up</b>
+    Updates about your errands and chats will show up here.
+  </div>
+{% endfor %}
