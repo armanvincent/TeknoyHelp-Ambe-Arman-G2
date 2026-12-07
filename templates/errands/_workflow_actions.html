@@ -1,3 +1,9 @@
+{% if is_owner or is_taker %}
+  {% if errand.taker_id and not errand.chat_expired %}
+    <a href="{% url 'errand_chat' errand.pk %}" class="btn btn-th-primary">Open chat</a>
+  {% endif %}
+{% endif %}
+
 {% if errand.is_overdue %}
   {% if is_owner %}
     <div class="alert alert-danger mb-0">This errand is past its deadline and is still not completed. You can cancel it below.</div>
@@ -18,7 +24,7 @@
     {% csrf_token %}
     <button type="submit" class="btn btn-success w-100">Mark as completed</button>
   </form>
-  <form method="post" action="{% url 'errand_withdraw' errand.pk %}" onsubmit="return confirm('Withdraw from this errand?');">
+  <form method="post" action="{% url 'errand_withdraw' errand.pk %}" onsubmit="return confirm('Withdraw from this errand? The chat will be deleted.');">
     {% csrf_token %}
     <button type="submit" class="btn btn-outline-secondary w-100">Withdraw</button>
   </form>

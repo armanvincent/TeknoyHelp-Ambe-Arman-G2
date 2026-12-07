@@ -1,11 +1,11 @@
 <form method="get" class="d-flex gap-2 mb-3">
-  <select name="status" class="form-select w-auto">
+  <select name="status" class="form-select" style="width:auto">
     <option value="">All statuses</option>
     {% for value, label in statuses %}
       <option value="{{ value }}" {% if value == current_status %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
-  <button type="submit" class="btn btn-outline-secondary">Filter</button>
+  <button type="submit" class="btn btn-th-ghost">Filter</button>
 </form>
 
 <div class="table-responsive">
@@ -34,8 +34,11 @@
           <td><span class="badge bg-{{ e.badge_class }}">{{ e.get_status_display }}</span></td>
           <td class="text-end">
             <a href="{% url 'errand_detail' e.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+            {% if e.taker_id and not e.chat_expired %}
+              <a href="{% url 'errand_chat' e.pk %}" class="btn btn-sm btn-th-primary">Chat</a>
+            {% endif %}
             {% if mode == 'requests' and e.status == 'open' %}
-              <a href="{% url 'errand_edit' e.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <a href="{% url 'errand_edit' e.pk %}" class="btn btn-sm btn-th-ghost">Edit</a>
             {% endif %}
           </td>
         </tr>

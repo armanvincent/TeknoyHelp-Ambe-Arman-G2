@@ -1,0 +1,16 @@
+{% for m in chat_messages %}
+  <div class="th-msg {% if m.sender_id == user.id %}mine{% endif %}" data-id="{{ m.id }}">
+    {% if m.sender_id != user.id %}
+      {% include 'partials/_avatar.html' with u=m.sender cls='th-avatar-sm' %}
+    {% endif %}
+    <div class="th-bubble">
+      {% if m.image %}
+        <a href="{% url 'errand_chat_photo' errand.pk m.pk %}" target="_blank" rel="noopener">
+          <img src="{% url 'errand_chat_photo' errand.pk m.pk %}" class="th-chat-img" alt="Photo sent in the chat" loading="lazy">
+        </a>
+      {% endif %}
+      {% if m.body %}<p>{{ m.body|linebreaksbr }}</p>{% endif %}
+      <time>{{ m.sent_at|date:"M d, h:i A" }}</time>
+    </div>
+  </div>
+{% endfor %}
