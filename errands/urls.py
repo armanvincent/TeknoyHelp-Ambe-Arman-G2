@@ -1,5 +1,5 @@
 from django.urls import path
-from . import chat_views, views, workflow_views
+from . import chat_views, notification_views, views, workflow_views
 
 urlpatterns = [
     path('', views.errand_list, name='errand_list'),
@@ -7,6 +7,10 @@ urlpatterns = [
     path('mine/', views.my_requests, name='my_requests'),
     path('tasks/', workflow_views.my_tasks, name='my_tasks'),
     path('manage/', workflow_views.manage_errands, name='manage_errands'),
+    path('notifications/', notification_views.notification_list, name='notification_list'),
+    path('notifications/panel/', notification_views.notification_panel, name='notification_panel'),
+    path('notifications/read-all/', notification_views.notifications_read_all, name='notifications_read_all'),
+    path('notifications/<int:pk>/open/', notification_views.notification_open, name='notification_open'),
     path('<int:pk>/', views.errand_detail, name='errand_detail'),
     path('<int:pk>/edit/', views.errand_edit, name='errand_edit'),
     path('<int:pk>/delete/', views.errand_delete, name='errand_delete'),

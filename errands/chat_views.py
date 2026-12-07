@@ -11,6 +11,7 @@ from accounts.decorators import role_required
 from accounts.models import User
 from .chat import MAX_PHOTOS_PER_CHAT, ChatMessageForm, purge_if_due
 from .models import ChatMessage, ErrandRequest
+from .notifications import mark_chat_read, notify_chat
 
 logger = logging.getLogger(__name__)
 MEMBER = User.Role.MEMBER
@@ -31,6 +32,7 @@ def _chat_errand(request, pk):
 def chat_thread(request, pk):
     errand = _chat_errand(request, pk)
     purge_if_due()
+    mark_chat_read(request.user, errand)
 
     if not errand.taker_id:
         messages.error(request, 'The chat opens when someone accepts this errand.')
@@ -76,6 +78,7 @@ def chat_send(request, pk):
                 body=form.cleaned_data['body'],
                 image=image,
             )
+            notify_chat(locked, request.user)
     except Exception:
         logger.exception('Could not save a chat message')
         messages.error(request, 'Your message could not be sent. Please try again.')
@@ -86,6 +89,7 @@ def chat_send(request, pk):
 def chat_poll(request, pk):
     """The chat page asks this every few seconds for messages newer than the last one it has."""
     errand = _chat_errand(request, pk)
+    mark_chat_read(request.user, errand)  # they are looking at the chat right now
     try:
         after = max(int(request.GET.get('after', 0)), 0)
     except ValueError:
