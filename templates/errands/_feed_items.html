@@ -1,0 +1,14 @@
+{% for e in page_obj %}
+  {% include 'errands/_feed_card.html' %}
+{% empty %}
+  <div class="th-empty">
+    <h4>Nothing here yet</h4>
+    <p class="text-muted">No open errands match right now. Check back soon, or post one yourself.</p>
+    <a href="{% url 'errand_create' %}" class="btn btn-th-primary">Post an errand</a>
+  </div>
+{% endfor %}
+{% if page_obj.has_next %}
+  <div class="th-feed-more" data-next="?{{ querystring }}&page={{ page_obj.next_page_number }}">
+    <a href="?{{ querystring }}&page={{ page_obj.next_page_number }}" class="btn btn-th-ghost">Load more errands</a>
+  </div>
+{% endif %}

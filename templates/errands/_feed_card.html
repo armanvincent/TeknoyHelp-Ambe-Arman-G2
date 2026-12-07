@@ -1,0 +1,31 @@
+<article class="th-post">
+  <header class="th-post-head">
+    {% include 'partials/_avatar.html' with u=e.owner cls='' %}
+    <div class="th-post-who">
+      <strong>{{ e.owner.get_full_name|default:e.owner.username }}</strong>
+      <span>@{{ e.owner.username }} &middot; {{ e.created_at|timesince }} ago</span>
+    </div>
+    <span class="th-chip ms-auto">{{ e.category.name }}</span>
+  </header>
+
+  <a href="{% url 'errand_detail' e.pk %}" class="th-post-body">
+    <h3>{{ e.title }}</h3>
+    <p>{{ e.description|truncatewords:28 }}</p>
+  </a>
+
+  <div class="th-post-meta">
+    <span class="th-pill"><svg class="ic"><use href="#i-pin"/></svg>{{ e.location }}</span>
+    <span class="th-pill"><svg class="ic"><use href="#i-clock"/></svg>Due in {{ e.deadline|timeuntil }}</span>
+  </div>
+
+  <footer class="th-post-foot">
+    <div class="th-reward-tag">&#8369;{{ e.reward }}<small>reward</small></div>
+    <div class="th-post-actions">
+      <a href="{% url 'errand_detail' e.pk %}" class="btn btn-th-ghost btn-sm">Details</a>
+      <form method="post" action="{% url 'errand_accept' e.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-th-gold btn-sm">Accept &#128062;</button>
+      </form>
+    </div>
+  </footer>
+</article>

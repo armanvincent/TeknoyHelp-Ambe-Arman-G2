@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -21,6 +23,7 @@ SORT_ORDER = {
     'reward_low': 'reward',
     'deadline': 'deadline',
 }
+DUE_DAYS = {'today': 1, '3days': 3, 'week': 7}
 
 
 def paginate(request, queryset, per_page=9):
@@ -30,11 +33,13 @@ def paginate(request, queryset, per_page=9):
     return page_obj, params.urlencode()
 
 
-@role_required(MEMBER)
-def errand_list(request):
+def filtered_open_errands(request):
+    """Open errands of OTHER members, filtered by the GET parameters.
+    Used by the Home feed and the Explore page."""
+    now = timezone.now()
     errands = (
         ErrandRequest.objects
-        .filter(status=Status.OPEN, deadline__gt=timezone.now())
+        .filter(status=Status.OPEN, deadline__gt=now)
         .exclude(owner=request.user)
         .select_related('category', 'owner')
     )
@@ -50,13 +55,22 @@ def errand_list(request):
             )
         if data.get('category'):
             errands = errands.filter(category=data['category'])
+        if data.get('location'):
+            errands = errands.filter(location__icontains=data['location'])
+        if data.get('due') in DUE_DAYS:
+            errands = errands.filter(deadline__lte=now + timedelta(days=DUE_DAYS[data['due']]))
         if data.get('min_reward') is not None:
             errands = errands.filter(reward__gte=data['min_reward'])
         if data.get('max_reward') is not None:
             errands = errands.filter(reward__lte=data['max_reward'])
         sort = data.get('sort') or 'newest'
 
-    errands = errands.order_by(SORT_ORDER[sort])
+    return form, errands.order_by(SORT_ORDER[sort])
+
+
+@role_required(MEMBER)
+def errand_list(request):
+    form, errands = filtered_open_errands(request)
     page_obj, querystring = paginate(request, errands)
     return render(request, 'errands/errand_list.html', {
         'filter_form': form,

@@ -7,7 +7,8 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import User
-from .models import ErrandRequest
+from . import notifications
+from .models import ChatMessage, ErrandRequest
 from .views import paginate
 
 MEMBER = User.Role.MEMBER
@@ -15,11 +16,15 @@ ADMIN = User.Role.ADMIN
 Status = ErrandRequest.Status
 
 
-def _change_status(request, pk, required_status, role_field, new_values, success_msg, error_msg):
-    """Change the status only if the errand is in the right state and belongs to this user."""
+def _change_status(request, pk, required_status, role_field, new_values, success_msg, error_msg,
+                   notify=None):
+    """Change the status only if the errand is in the right state and belongs to this user.
+    `notify` is a function from errands/notifications.py that is called when the change worked."""
     filters = {'pk': pk, 'status': required_status, role_field: request.user}
     with transaction.atomic():
         updated = ErrandRequest.objects.filter(**filters).update(**new_values)
+        if updated and notify:
+            notify(ErrandRequest.objects.select_related('owner', 'taker').get(pk=pk))
     if updated:
         messages.success(request, success_msg)
     else:
@@ -41,8 +46,12 @@ def errand_accept(request, pk):
             updated = ErrandRequest.objects.filter(pk=pk, status=Status.OPEN).update(
                 status=Status.ACCEPTED, taker=request.user, accepted_at=timezone.now()
             )
+            if updated:
+                notifications.notify_accepted(
+                    ErrandRequest.objects.select_related('owner', 'taker').get(pk=pk)
+                )
         if updated:
-            messages.success(request, 'You accepted this errand. Contact the owner and get it done!')
+            messages.success(request, 'You accepted this errand. Open the chat to talk with the owner!')
         else:
             messages.error(request, 'Sorry, someone else already accepted this errand.')
     return redirect('errand_detail', pk=pk)
@@ -51,12 +60,21 @@ def errand_accept(request, pk):
 @require_POST
 @role_required(MEMBER)
 def errand_withdraw(request, pk):
-    return _change_status(
-        request, pk, Status.ACCEPTED, 'taker',
-        {'status': Status.OPEN, 'taker': None, 'accepted_at': None},
-        'You withdrew from this errand. It is open again.',
-        'You cannot withdraw from this errand.',
-    )
+    with transaction.atomic():
+        updated = ErrandRequest.objects.filter(
+            pk=pk, status=Status.ACCEPTED, taker=request.user
+        ).update(status=Status.OPEN, taker=None, accepted_at=None)
+        if updated:
+            # The next taker must not see the chat of the previous one (BR-18)
+            ChatMessage.objects.filter(errand_id=pk).delete()
+            notifications.notify_withdrawn(
+                ErrandRequest.objects.select_related('owner').get(pk=pk), request.user
+            )
+    if updated:
+        messages.success(request, 'You withdrew from this errand. It is open again.')
+    else:
+        messages.error(request, 'You cannot withdraw from this errand.')
+    return redirect('errand_detail', pk=pk)
 
 
 @require_POST
@@ -67,6 +85,7 @@ def errand_complete(request, pk):
         {'status': Status.COMPLETED, 'completed_at': timezone.now()},
         'Marked as completed. Waiting for the owner to confirm your reward.',
         'You cannot complete this errand.',
+        notify=notifications.notify_completed,
     )
 
 
@@ -78,6 +97,7 @@ def errand_confirm(request, pk):
         {'status': Status.CONFIRMED, 'confirmed_at': timezone.now()},
         'Reward confirmed. This errand is now closed.',
         'You cannot confirm this errand.',
+        notify=notifications.notify_confirmed,
     )
 
 
@@ -95,6 +115,7 @@ def errand_cancel(request, pk):
             {'status': Status.CANCELLED, 'cancelled_at': timezone.now()},
             'Errand cancelled. The task taker has been released from it.',
             'This errand can no longer be cancelled.',
+            notify=notifications.notify_cancelled,
         )
     return render(request, 'errands/errand_confirm_cancel.html', {'errand': errand})
 
